@@ -7,7 +7,9 @@ frontmatter and headings.
 
 ## Skills
 
-_None yet._
+| Name | Description | Path |
+| --- | --- | --- |
+| `pareto-analysis` | Compare alternatives with conflicting quantitative objectives, identify Pareto dominance and the efficient frontier, visualize trade-offs, and find a defensible knee point or sweet spot. Use for price-performance, cost-quality, risk-return, latency-throughput, and similar comparisons, including requests in Spanish for análisis de Pareto or mejor costo-beneficio. Not for the 80/20 rule or Pareto frequency charts. | `skills/pareto-analysis/SKILL.md` |
 
 ## Agents
 
