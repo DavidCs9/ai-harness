@@ -16,6 +16,7 @@ This repository is the canonical source for portable AI-harness configuration. H
 - Agents and commands: `agents/<name>.md` and `commands/<name>.md` with `description` frontmatter.
 - Write documentation in English and preserve exact interface names, paths, and identifiers.
 - Reference supporting skill files with paths relative to the skill directory, such as `references/schema.md`.
+- Rules are composed into harness instruction files by `install.py --kind rules`; do not paste them into `~/.codex` or `.claude` by hand.
 - Never commit credentials, tokens, or machine-specific absolute paths. Use environment variable placeholders in `mcp/` examples.
 
 ## Before committing

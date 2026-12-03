@@ -29,6 +29,14 @@ One paragraph: the product, its users, and the shape of the system.
 - Name operations that require explicit approval.
 - Never commit secrets, credentials, or generated artifacts.
 
+## Delegation
+
+Use hub-and-spoke by default: the main agent owns scope, decisions, integration,
+and final verification, and delegates focused research or bounded edits to
+subagents. Give each worker an objective, context, file boundaries, acceptance
+criteria, and a reporting format. Workers do not delegate further. Work directly
+only for trivial tasks or when delegation is unavailable.
+
 ## Verification
 
 Before claiming work is done, run `{{CHECK_COMMAND}}` and report the exact

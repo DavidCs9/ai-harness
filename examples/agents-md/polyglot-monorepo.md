@@ -54,6 +54,14 @@ the affected package directly before trusting the result.
 - Keep secrets in the deployment environment. `.env.example` documents names
   only.
 
+## Delegation
+
+Use hub-and-spoke by default. The coordinator owns scope, decisions, integration,
+and final verification. Delegate focused investigation and bounded edits to
+subagents with disjoint scopes, a clear brief, and a compact reporting format.
+Workers do not delegate further; they return evidence and blockers. Work directly
+only for trivial tasks or when delegation is unavailable.
+
 ## Verification
 
 Before reporting completion:

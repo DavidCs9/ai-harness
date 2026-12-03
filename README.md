@@ -49,6 +49,18 @@ Choose the harness and scope that match your setup:
 
 `install.py` creates symlinks by default, so updates in this repo apply immediately. Use `--copy` on systems without reliable symlinks, and `--dry-run` to inspect changes first. See [portability](docs/portability.md) for the exact path and frontmatter differences between harnesses.
 
+Keep always-on rules, such as hub-and-spoke delegation, in every harness's
+global instruction file:
+
+```bash
+python3 scripts/install.py --harness codex --scope user --kind rules
+python3 scripts/install.py --harness claude --scope user --kind rules
+python3 scripts/install.py --harness opencode --scope user --kind rules
+```
+
+The installer writes a managed block and preserves the rest of the file. Use
+`--only hub-and-spoke` to install one rule, or `--check` to verify it is current.
+
 ## Add something
 
 Scaffold a new asset from a template:

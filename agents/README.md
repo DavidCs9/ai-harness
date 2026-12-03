@@ -35,10 +35,11 @@ and a required output shape will produce something the coordinator can use.
 | --- | --- |
 | Claude Code | Native: copy to `.claude/agents/<name>.md` (project) or `~/.claude/agents/` (user). |
 | OpenCode | Native: `.opencode/agent/<name>.md` or `~/.config/opencode/agent/`. |
-| Codex | No separate subagent files; use these documents as prompt references or fold the contract into `AGENTS.md`. |
+| Codex | Native custom agents, but in TOML: `.codex/agents/<name>.toml` or `~/.codex/agents/`, with `name`, `description`, and `developer_instructions`. Convert the Markdown body into `developer_instructions`. |
 | Cursor | No equivalent; use rules or commands. |
 
-The installer links agents for Claude Code and OpenCode and skips the rest:
+The installer links agents for Claude Code and OpenCode. Codex custom agents need
+a TOML conversion, so they are documented rather than linked automatically:
 
 ```bash
 python3 scripts/install.py --harness claude --scope user --kind agents

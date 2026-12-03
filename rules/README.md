@@ -35,3 +35,33 @@ a long always-on file costs context on every turn.
 Cursor rules can be adapted into `.cursor/rules/*.mdc` with `alwaysApply: true`.
 Claude Code reads `CLAUDE.md`; symlink it to the project's `AGENTS.md` or import
 it explicitly.
+
+## Sync into instruction files
+
+Instead of pasting, install rules into the harness instruction file inside a
+managed block:
+
+```bash
+# Global: every project in this harness
+python3 scripts/install.py --harness codex --scope user --kind rules
+python3 scripts/install.py --harness claude --scope user --kind rules --only hub-and-spoke
+
+# Project: one repository
+python3 scripts/install.py --harness opencode --scope project --project-root . --kind rules
+
+# Verify the installed block is current
+python3 scripts/install.py --harness codex --scope user --kind rules --check
+```
+
+The block is delimited by `<!-- ai-harness:begin -->` and
+`<!-- ai-harness:end -->`. Everything outside it is preserved. Re-running
+replaces the block in place; `--check` fails when it is missing or stale.
+
+| Harness | Global file | Project file |
+| --- | --- | --- |
+| Claude Code | `~/.claude/CLAUDE.md` | `CLAUDE.md` |
+| Codex | `~/.codex/AGENTS.md` | `AGENTS.md` |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `AGENTS.md` |
+| Generic | `~/.agents/AGENTS.md` | `AGENTS.md` |
+
+Available rules are listed in [`CATALOG.md`](../CATALOG.md#rules).

@@ -59,7 +59,7 @@ cheaper to create later than to maintain now.
 | `new.py` | Scaffold a skill, agent, or command from a template |
 | `validate.py` | Check frontmatter, names, references, JSON |
 | `catalog.py` | Generate or verify `CATALOG.md` |
-| `install.py` | Link or copy assets into a harness |
+| `install.py` | Link or copy assets into a harness, or sync rules into instruction files |
 | `package_skill.py` | Build a `.skill` zip for one skill |
 
 All scripts are Python 3.9+ and use only the standard library.

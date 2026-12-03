@@ -19,7 +19,9 @@ _None yet._
 
 ## Rules
 
-_None yet._
+| Name | Description | Path |
+| --- | --- | --- |
+| `hub-and-spoke` | Hub-and-spoke delegation | `rules/hub-and-spoke.md` |
 
 ## MCP examples
 

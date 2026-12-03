@@ -44,6 +44,14 @@ src/
 - Do not commit `.env.local` or any credential.
 - Ask before running a migration against a shared database.
 
+## Delegation
+
+Use hub-and-spoke by default. The main agent keeps scope, decisions, integration,
+and final verification, and delegates focused research or bounded edits to
+subagents with an objective, context, file boundaries, acceptance criteria, and a
+reporting format. Workers do not delegate further. Work directly only for
+trivial tasks or when delegation is unavailable.
+
 ## Verification
 
 `pnpm test` must pass for touched packages. For UI changes, start the app and

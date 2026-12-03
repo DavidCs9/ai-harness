@@ -42,8 +42,14 @@ a thin harness-specific variant and document it here.
 | --- | --- | --- |
 | Claude Code | `.claude/agents/*.md` or `~/.claude/agents/` | `name`, `description`, optional `tools`, `model`; body is the system prompt |
 | OpenCode | `.opencode/agent/*.md` or `~/.config/opencode/agent/` | `description`, optional `mode: subagent`, `model`, `tools` |
-| Codex | — | No file-based subagent definitions; use the contract as a prompt or fold it into `AGENTS.md` |
+| Codex | `.codex/agents/*.toml` or `~/.codex/agents/` | TOML with `name`, `description`, `developer_instructions`, optional model settings |
 | Cursor | — | No equivalent |
+
+Codex custom agents are TOML rather than Markdown, so the installer does not link
+them. Convert the canonical body into `developer_instructions` when you need the
+same contract there. Codex also supports built-in `default`, `worker`, and
+`explorer` agents plus ad-hoc parallel subagent workflows driven by `AGENTS.md`
+or skill instructions.
 
 The canonical files keep the same body. Add harness-specific frontmatter in the
 installed copy when needed; do not delete the portable fields.
@@ -62,18 +68,38 @@ positional arguments. Keep the body free of harness-specific templating.
 
 ## Always-on instructions
 
-| Harness | File |
-| --- | --- |
-| Codex | `AGENTS.md` (repository, nested, or `~/.agents/AGENTS.md`) |
-| OpenCode | `AGENTS.md` |
-| Cursor | `AGENTS.md` or `.cursor/rules/*.mdc` |
-| Claude Code | `CLAUDE.md` |
+| Harness | Global file | Project file |
+| --- | --- | --- |
+| Claude Code | `~/.claude/CLAUDE.md` | `CLAUDE.md` |
+| Codex | `~/.codex/AGENTS.md` (or `AGENTS.override.md`) | `AGENTS.md` at the repo root and nested directories |
+| OpenCode | `~/.config/opencode/AGENTS.md` | `AGENTS.md` from the workspace upward |
+| Cursor | Rule settings | `AGENTS.md` or `.cursor/rules/*.mdc` |
 
 To share one source, keep `AGENTS.md` canonical and make `CLAUDE.md` a symlink
 or an import (`@AGENTS.md`). Do not maintain two divergent copies.
 
+Codex reads `AGENTS.override.md` instead of `AGENTS.md` when the override exists
+in the same directory, so a managed block in `AGENTS.md` is ignored while an
+override is active. OpenCode falls back to `~/.claude/CLAUDE.md` only when the
+global OpenCode file is absent.
+
 `AGENTS.md` is read on every turn. Keep it short; move procedures into skills so
 they cost context only when used.
+
+### Sync rules into instruction files
+
+`rules/` holds composable snippets. Install them into a harness instruction file
+inside a managed block that leaves surrounding content untouched:
+
+```bash
+python3 scripts/install.py --harness codex --scope user --kind rules --only hub-and-spoke
+python3 scripts/install.py --harness claude --scope project --project-root . --kind rules
+python3 scripts/install.py --harness opencode --scope user --kind rules --check
+```
+
+The block is delimited by `<!-- ai-harness:begin -->` and
+`<!-- ai-harness:end -->`. Re-running replaces only that block, so personal
+rules outside it survive. `--check` fails when the block is missing or stale.
 
 ## MCP servers
 
@@ -149,12 +175,15 @@ unless `--force` is passed, and `--force` only replaces files or symlinks.
 ## Known gaps
 
 - **Cursor** has no skill or subagent loader; only rules and project instructions.
-- **Codex** has no project-level custom prompt directory and no subagent files.
+- **Codex** custom agents are TOML (`developer_instructions`), not Markdown, and
+  custom prompts are user-scope only.
 - **Claude Code** does not read `AGENTS.md` directly; bridge it with `CLAUDE.md`.
 - **OpenCode** derives skill IDs from paths, so folder names must be unique and
   kebab-case even though the runtime does not enforce it.
 - **Frontmatter is not portable beyond `name` and `description`.** Anything else
   needs a harness-specific copy.
+- **Codex `AGENTS.override.md` wins over `AGENTS.md`** in the same directory; a
+  managed block in `AGENTS.md` has no effect while an override is active.
 
 ## Sources
 
