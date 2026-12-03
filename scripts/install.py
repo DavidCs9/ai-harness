@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Link or copy canonical assets into a harness configuration directory.
+
+Symlinks are the default so edits in this repository apply immediately.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# kind -> subdirectory under the harness root. None means unsupported.
+HARNESSES: dict[str, dict[str, object]] = {
+    "claude": {
+        "user_root": "~/.claude",
+        "project_root": ".claude",
+        "map": {"skills": "skills", "agents": "agents", "commands": "commands"},
+    },
+    "codex": {
+        "user_root": "~/.agents",
+        "project_root": ".agents",
+        "map": {"skills": "skills"},
+        # Codex prompts are user-level only and live outside the skills root.
+        "overrides": {"commands": "~/.codex/prompts"},
+    },
+    "opencode": {
+        "user_root": "~/.config/opencode",
+        "project_root": ".opencode",
+        "map": {"skills": "skills", "agents": "agent", "commands": "command"},
+    },
+    "agents": {
+        "user_root": "~/.agents",
+        "project_root": ".agents",
+        "map": {"skills": "skills"},
+    },
+}
+
+JUNK = {".DS_Store", "__pycache__", ".git"}
+
+
+def expand(path: str) -> Path:
+    return Path(os.path.expanduser(path)).resolve()
+
+
+def sources_for(kind: str, only: set[str]) -> list[Path]:
+    base = ROOT / kind
+    if kind == "skills":
+        items = [path for path in sorted(base.iterdir()) if path.is_dir()]
+    else:
+        items = [
+            path
+            for path in sorted(base.glob("*.md"))
+            if path.name.lower() != "readme.md"
+        ]
+    if only:
+        items = [path for path in items if path.stem in only]
+    return items
+
+
+def target_for(base: Path, kind: str, source: Path, mapped: str) -> Path:
+    return base / mapped / source.name
+
+
+def same_target(destination: Path, source: Path) -> bool:
+    return destination.is_symlink() and destination.resolve() == source.resolve()
+
+
+def place(source: Path, destination: Path, copy: bool, force: bool, dry: bool) -> str:
+    if same_target(destination, source):
+        return "unchanged"
+
+    if destination.exists() or destination.is_symlink():
+        if destination.is_dir() and not destination.is_symlink():
+            return "refused (destination is a real directory; remove it manually)"
+        if not force:
+            return "skipped (exists; use --force)"
+        if not dry:
+            destination.unlink()
+
+    action = "copy" if copy else "link"
+    if dry:
+        return f"would {action}"
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if copy:
+        if source.is_dir():
+            shutil.copytree(source, destination, ignore=shutil.ignore_patterns(*JUNK))
+        else:
+            shutil.copy2(source, destination)
+    else:
+        os.symlink(source, destination)
+    return "copied" if copy else "linked"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--harness", required=True, choices=sorted(HARNESSES))
+    parser.add_argument("--scope", choices=["user", "project"], default="user")
+    parser.add_argument(
+        "--kind",
+        action="append",
+        choices=["skills", "agents", "commands"],
+        help="Asset kind to install (repeatable; default: all supported)",
+    )
+    parser.add_argument("--only", help="Comma-separated names to install")
+    parser.add_argument("--project-root", default=".", help="Project root for project scope")
+    parser.add_argument("--copy", action="store_true", help="Copy instead of symlinking")
+    parser.add_argument("--force", action="store_true", help="Replace existing files or symlinks")
+    parser.add_argument("--dry-run", action="store_true", help="Show actions without writing")
+    args = parser.parse_args()
+
+    spec = HARNESSES[args.harness]
+    mapping: dict[str, str] = spec["map"]  # type: ignore[assignment]
+    overrides: dict[str, str] = spec.get("overrides", {})  # type: ignore[assignment]
+
+    if args.scope == "user":
+        base = expand(str(spec["user_root"]))
+    else:
+        base = (Path(args.project_root).resolve() / str(spec["project_root"])).resolve()
+
+    kinds = args.kind or ["skills", "agents", "commands"]
+    only = {name.strip() for name in (args.only or "").split(",") if name.strip()}
+
+    print(f"harness: {args.harness} ({args.scope}) -> {base}")
+    print(f"mode: {'copy' if args.copy else 'symlink'}{' (dry run)' if args.dry_run else ''}")
+
+    total = 0
+    for kind in kinds:
+        if kind in overrides and args.scope == "user":
+            destination_base = expand(overrides[kind])
+            mapped = ""
+        elif kind in mapping:
+            destination_base = base
+            mapped = mapping[kind]
+        else:
+            print(f"{kind}: not supported by {args.harness}; skipping")
+            continue
+
+        sources = sources_for(kind, only)
+        if not sources:
+            print(f"{kind}: nothing to install")
+            continue
+
+        for source in sources:
+            destination = target_for(destination_base, kind, source, mapped)
+            result = place(source, destination, args.copy, args.force, args.dry_run)
+            total += 1
+            print(f"  {kind}/{source.name}: {result}")
+
+    print(f"{total} item(s) processed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
