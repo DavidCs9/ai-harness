@@ -10,6 +10,7 @@ frontmatter and headings.
 | Name | Description | Path |
 | --- | --- | --- |
 | `pareto-analysis` | Compare alternatives with conflicting quantitative objectives, identify Pareto dominance and the efficient frontier, visualize trade-offs, and find a defensible knee point or sweet spot. Use for price-performance, cost-quality, risk-return, latency-throughput, and similar comparisons, including requests in Spanish for análisis de Pareto or mejor costo-beneficio. Not for the 80/20 rule or Pareto frequency charts. | `skills/pareto-analysis/SKILL.md` |
+| `ui-craft` | Design and review visible UI with explicit hierarchy, shared tokens, restraint and visual QA. Use before implementing or reviewing screens, navigation, forms, charts or data-dense dashboards, especially when a layout feels busy, flat, inconsistent or almost right. | `skills/ui-craft/SKILL.md` |
 
 ## Agents
 
