@@ -103,7 +103,7 @@ rules outside it survive. `--check` fails when the block is missing or stale.
 
 ## MCP servers
 
-The same server definition expressed per harness. The [Playwright MCP](playwright.md)
+The same server definition expressed per harness. The [Playwright MCP](../mcp/playwright.md)
 files are a working example.
 
 **Claude Code / Cursor** (`.mcp.json` or `.cursor/mcp.json`):
