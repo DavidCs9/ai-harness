@@ -1,32 +1,35 @@
-# MCP examples
+# MCP servers
 
-Configuration examples for Model Context Protocol servers, kept free of
-secrets. Each `*.json` file in this directory must be valid JSON; CI checks it.
+Ready-to-use Model Context Protocol server configurations, kept free of
+secrets. Each server has a documentation page plus one config snippet per
+harness format.
 
-Use environment variable placeholders rather than literal values:
+## Available servers
 
-```json
-{
-  "mcpServers": {
-    "example": {
-      "command": "npx",
-      "args": ["-y", "@example/mcp-server"],
-      "env": {
-        "EXAMPLE_API_KEY": "${EXAMPLE_API_KEY}"
-      }
-    }
-  }
-}
-```
+| Server | Documentation | Configs |
+| --- | --- | --- |
+| Playwright | [playwright.md](playwright.md) | [Claude/Cursor](playwright.json), [OpenCode](playwright.opencode.json), [Codex](playwright.codex.toml) |
+
+## Conventions
+
+- Name files after the server: `playwright.json`, `playwright.opencode.json`,
+  `playwright.codex.toml`, `playwright.md`.
+- Keep secrets in environment variables, never in the file. Use the placeholder
+  syntax of each harness.
+- Prefer the harness's native `mcp add` command when installing; hand-edit
+  configuration only when the CLI does not cover the option you need.
+- Every `*.json` and `*.toml` file here is parsed by CI.
 
 ## Format differs by harness
 
 | Harness | Config file | Shape |
 | --- | --- | --- |
-| Claude Code / Cursor | `.mcp.json`, `.cursor/mcp.json` | `{"mcpServers": {...}}` |
-| Codex | `~/.codex/config.toml` | `[mcp_servers.<name>]` tables |
-| OpenCode | `opencode.json` | `{"mcp": {"<name>": {"type": "local", "command": [...]}}}` |
+| Claude Code / Cursor | `.mcp.json`, `.cursor/mcp.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}` |
+| Codex | `~/.codex/config.toml` or `.codex/config.toml` | `[mcp_servers.<name>]` with `command` and `args` |
+| OpenCode | `opencode.json` or `~/.config/opencode/opencode.json` | `{"mcp": {"servers": {"<name>": {"type": "local", "command": []}}}}` |
+
+OpenCode V2 nests servers under `mcp.servers`; it does not accept server names
+directly under `mcp`. Use `disabled: true`, not `enabled`, to keep a server
+configured without connecting it.
 
 Exact snippets live in [`docs/portability.md`](../docs/portability.md#mcp-servers).
-Name example files after the server, such as `github.json`, and document any
-required environment variables in the file or in a sibling `.md`.

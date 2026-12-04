@@ -27,4 +27,6 @@ _None yet._
 
 ## MCP examples
 
-_None yet._
+| Name | Description | Path |
+| --- | --- | --- |
+| `playwright` | Playwright MCP | `mcp/playwright.md` |

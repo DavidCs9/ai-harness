@@ -230,12 +230,30 @@ def validate_rule(report: Report, path: Path) -> None:
 
 
 def validate_mcp(report: Report, root: Path) -> None:
-    for path in sorted((root / "mcp").glob("*.json")):
-        where = f"mcp/{path.name}"
+    base = root / "mcp"
+    if not base.is_dir():
+        return
+
+    for path in sorted(base.rglob("*.json")):
+        where = f"mcp/{path.relative_to(base)}"
         try:
             json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             report.error(where, f"invalid JSON: {error}")
+            continue
+        report.ok()
+
+    try:
+        import tomllib
+    except ImportError:
+        return
+
+    for path in sorted(base.rglob("*.toml")):
+        where = f"mcp/{path.relative_to(base)}"
+        try:
+            tomllib.loads(path.read_text(encoding="utf-8"))
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+            report.error(where, f"invalid TOML: {error}")
             continue
         report.ok()
 

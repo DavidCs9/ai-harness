@@ -103,7 +103,8 @@ rules outside it survive. `--check` fails when the block is missing or stale.
 
 ## MCP servers
 
-The same server definition expressed per harness:
+The same server definition expressed per harness. The [Playwright MCP](playwright.md)
+files are a working example.
 
 **Claude Code / Cursor** (`.mcp.json` or `.cursor/mcp.json`):
 
@@ -128,23 +129,26 @@ args = ["-y", "@modelcontextprotocol/server-github"]
 env = { GITHUB_TOKEN = "${GITHUB_TOKEN}" }
 ```
 
-**OpenCode** (`opencode.json`):
+**OpenCode** (`opencode.json`, V2 shape):
 
 ```json
 {
   "mcp": {
-    "github": {
-      "type": "local",
-      "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
-      "environment": { "GITHUB_TOKEN": "${GITHUB_TOKEN}" },
-      "enabled": true
+    "servers": {
+      "github": {
+        "type": "local",
+        "command": ["npx", "-y", "@modelcontextprotocol/server-github"],
+        "environment": { "GITHUB_TOKEN": "{env:GITHUB_TOKEN}" }
+      }
     }
   }
 }
 ```
 
-Remote servers add a URL and transport instead of a command. Keep secrets in the
-environment, never in this repository.
+OpenCode nests servers under `mcp.servers` and uses `{env:NAME}` for
+environment substitution. Remote servers use `"type": "remote"` and a `url`
+instead of a command. Keep secrets in the environment, never in this
+repository.
 
 ## Installation strategy
 

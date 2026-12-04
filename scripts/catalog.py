@@ -118,8 +118,18 @@ def collect() -> str:
     rows = []
     base = ROOT / "mcp"
     if base.is_dir():
-        for path in sorted(base.glob("*.json")):
-            rows.append((path.stem, "MCP server configuration example", str(path.relative_to(ROOT))))
+        for path in sorted(base.glob("*.md")):
+            if path.name.lower() == "readme.md":
+                continue
+            text = path.read_text(encoding="utf-8")
+            match = re.search(r"^#\s+(.+)$", text, re.MULTILINE)
+            rows.append(
+                (
+                    path.stem,
+                    match.group(1).strip() if match else "MCP server",
+                    str(path.relative_to(ROOT)),
+                )
+            )
     sections.append(f"## MCP examples\n\n{table(rows)}")
 
     return "\n\n".join(sections).rstrip() + "\n"
