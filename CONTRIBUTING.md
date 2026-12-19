@@ -16,7 +16,7 @@ This is primarily a personal configuration repository, but improvements that mak
 ## Content expectations
 
 - **Skills** follow the Agent Skills standard: `skills/<name>/SKILL.md`, kebab-case name matching the directory, and a `description` that says both what the skill does and when to use it.
-- **Agents** are Markdown task contracts, not chat personas. State scope, workflow, output shape, and boundaries.
+- **Agents** are Markdown task contracts, not chat personas. State scope, workflow, output shape, and boundaries. Put harness-only frontmatter in `agents/<name>.harness.json`; keep the Markdown portable.
 - **Commands** are explicit prompts. Keep them short and parameterized with `$ARGUMENTS` or named arguments.
 - **Rules** are composable snippets; each should stand alone and be safe to include in an `AGENTS.md`.
 - **MCP examples** must not contain real secrets. Use `${ENV_VAR}` placeholders and document required variables.
