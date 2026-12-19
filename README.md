@@ -11,7 +11,7 @@ Edit here once, and every linked harness sees the change.
 | Directory | Purpose | Format |
 | --- | --- | --- |
 | `skills/` | Reusable workflows loaded on demand | `SKILL.md` per skill (Agent Skills standard) |
-| `agents/` | Subagent personas and task contracts | One Markdown file per agent |
+| `agents/` | Subagent personas and task contracts | One Markdown file per agent, plus optional `.harness.json` sidecars |
 | `commands/` | Reusable prompts invoked explicitly | One Markdown file per command |
 | `rules/` | Always-on guardrails and conventions | Markdown snippets, composed into `AGENTS.md` |
 | `mcp/` | MCP server configuration examples | JSON examples, secrets via env vars |
@@ -43,11 +43,11 @@ Choose the harness and scope that match your setup:
 | Harness | `--harness` | User scope | Project scope |
 | --- | --- | --- | --- |
 | Claude Code | `claude` | `~/.claude/{skills,agents,commands}` | `.claude/{skills,agents,commands}` |
-| Codex | `codex` | `~/.agents/skills`, `~/.codex/prompts` | `.agents/skills` |
-| OpenCode | `opencode` | `~/.config/opencode/{skills,agent,command}` | `.opencode/{skills,agent,command}` |
+| Codex | `codex` | `~/.agents/skills`, `~/.codex/{prompts,agents}` | `.agents/skills`, `.codex/agents` |
+| OpenCode | `opencode` | `~/.config/opencode/{skills,agents,commands}` | `.opencode/{skills,agents,commands}` |
 | Any Agent Skills client | `agents` | `~/.agents/skills` | `.agents/skills` |
 
-`install.py` creates symlinks by default, so updates in this repo apply immediately. Use `--copy` on systems without reliable symlinks, and `--dry-run` to inspect changes first. See [portability](docs/portability.md) for the exact path and frontmatter differences between harnesses.
+`install.py` creates symlinks by default, so updates in this repo apply immediately. Use `--copy` on systems without reliable symlinks, and `--dry-run` to inspect changes first. Agents with a `agents/<name>.harness.json` sidecar are generated instead of symlinked; re-run the installer after editing them. See [portability](docs/portability.md) for the exact path and frontmatter differences between harnesses.
 
 Keep always-on rules, such as hub-and-spoke delegation, in every harness's
 global instruction file:

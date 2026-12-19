@@ -86,6 +86,10 @@ def main() -> int:
         write(target, content, args.force)
 
     print("\nNext steps:")
+    if args.kind == "agent":
+        print(
+            f"  add harness-only fields to agents/{args.name}.harness.json (optional)"
+        )
     print("  python3 scripts/catalog.py")
     print(f"  python3 scripts/validate.py --strict")
     return 0

@@ -14,11 +14,15 @@ frontmatter and headings.
 
 ## Agents
 
-_None yet._
+| Name | Description | Path |
+| --- | --- | --- |
+| `code-reviewer` | Review a pull request or branch diff for correctness, behavior regressions, security risks, and missing tests, and return prioritized findings with exact file and line references. Use when a PR is ready for review, before merging, or when a change needs an independent read-only assessment. Not for implementing fixes or for style-only review. | `agents/code-reviewer.md` |
 
 ## Commands
 
-_None yet._
+| Name | Description | Path |
+| --- | --- | --- |
+| `review-pr` | Review a pull request or branch diff with the isolated code-reviewer subagent | `commands/review-pr.md` |
 
 ## Rules
 

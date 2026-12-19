@@ -5,7 +5,7 @@ The repo separates canonical content, infrastructure, and generated files.
 ```
 ai-harness/
 ├── skills/          Canonical reusable workflows
-├── agents/          Canonical subagent contracts
+├── agents/          Canonical subagent contracts and .harness.json sidecars
 ├── commands/        Canonical explicit prompts
 ├── rules/           Canonical always-on constraints
 ├── mcp/             MCP configuration examples
@@ -50,6 +50,7 @@ cheaper to create later than to maintain now.
 - Directories and files: lowercase kebab-case.
 - Skill directory and `name` must match.
 - Agent and command stems become the invocation name.
+- Agent harness overrides use `agents/<name>.harness.json`; the stem must match an agent file.
 - Use verbs for actions (`review-diff`, `ship`) and nouns for reference material.
 
 ## Scripts

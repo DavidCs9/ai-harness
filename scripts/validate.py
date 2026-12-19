@@ -32,6 +32,8 @@ SKILL_ALLOWED = {
     "README.md",
 }
 AGENT_ALLOWED_EXTRA = {"README.md"}
+AGENT_OVERRIDES_SUFFIX = ".harness.json"
+AGENT_HARNESSES = {"claude", "opencode", "codex"}
 
 
 class Report:
@@ -217,6 +219,87 @@ def validate_frontmatter_file(
     report.ok()
 
 
+def validate_agent_overrides(report: Report, root: Path) -> None:
+    directory = root / "agents"
+    if not directory.is_dir():
+        return
+    for path in sorted(directory.glob(f"*{AGENT_OVERRIDES_SUFFIX}")):
+        where = f"agents/{path.name}"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as error:
+            report.error(where, f"invalid JSON: {error}")
+            continue
+        if not isinstance(data, dict):
+            report.error(where, "top-level value must be an object")
+            continue
+
+        stem = path.name[: -len(AGENT_OVERRIDES_SUFFIX)]
+        if not (directory / f"{stem}.md").is_file():
+            report.error(where, f"no matching agent file: agents/{stem}.md")
+
+        unknown = sorted(set(data) - AGENT_HARNESSES)
+        if unknown:
+            report.error(where, f"unknown harness key(s): {', '.join(unknown)}")
+
+        for harness, fields in data.items():
+            if harness not in AGENT_HARNESSES:
+                continue
+            if not isinstance(fields, dict):
+                report.error(where, f"'{harness}' must be an object")
+                continue
+            reserved = sorted({"name", "description"} & set(fields))
+            if reserved:
+                report.error(
+                    where,
+                    f"{harness} must not set {', '.join(reserved)}; "
+                    "edit the canonical agent",
+                )
+            if harness == "claude":
+                tools = fields.get("tools")
+                if tools is not None and not isinstance(tools, (str, list)):
+                    report.error(where, "claude.tools must be a string or list")
+            elif harness == "opencode":
+                mode = fields.get("mode")
+                if mode is not None and mode not in {"primary", "subagent", "all"}:
+                    report.error(
+                        where, "opencode.mode must be primary, subagent, or all"
+                    )
+                permissions = fields.get("permissions")
+                if permissions is not None:
+                    if not isinstance(permissions, list):
+                        report.error(where, "opencode.permissions must be a list")
+                    else:
+                        for index, rule in enumerate(permissions):
+                            prefix = f"opencode.permissions[{index}]"
+                            if not isinstance(rule, dict):
+                                report.error(where, f"{prefix} must be an object")
+                                continue
+                            for key in ("action", "resource", "effect"):
+                                value = rule.get(key)
+                                if not isinstance(value, str) or not value:
+                                    report.error(
+                                        where, f"{prefix}.{key} must be a non-empty string"
+                                    )
+                            if rule.get("effect") not in {"allow", "ask", "deny"}:
+                                report.error(
+                                    where,
+                                    f"{prefix}.effect must be allow, ask, or deny",
+                                )
+            elif harness == "codex":
+                features = fields.get("features")
+                if features is not None:
+                    if not isinstance(features, dict):
+                        report.error(where, "codex.features must be an object")
+                    else:
+                        for key, value in features.items():
+                            if not isinstance(value, bool):
+                                report.error(
+                                    where, f"codex.features.{key} must be a boolean"
+                                )
+        report.ok()
+
+
 def validate_rule(report: Report, path: Path) -> None:
     where = f"rules/{path.name}"
     text = path.read_text(encoding="utf-8")
@@ -290,6 +373,8 @@ def main() -> int:
             if path.name.lower() == "readme.md":
                 continue
             validate_frontmatter_file(report, path, kind[:-1], AGENT_DESC_MAX)
+
+    validate_agent_overrides(report, root)
 
     rules = root / "rules"
     if rules.is_dir():

@@ -16,3 +16,14 @@ jobs:
         run: python3 scripts/validate.py --strict
       - name: Check catalog
         run: python3 scripts/catalog.py --check
+      - name: Installer smoke test
+        run: |
+          for harness in claude opencode codex; do
+            python3 scripts/install.py \
+              --harness "$harness" \
+              --scope project \
+              --project-root "$RUNNER_TEMP/ai-harness-$harness" \
+              --kind agents \
+              --kind commands \
+              --dry-run
+          done
