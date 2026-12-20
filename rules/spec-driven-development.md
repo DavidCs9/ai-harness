@@ -1,3 +1,9 @@
+---
+version: 1.0.0
+created: 2026-12-20
+updated: 2026-12-20
+---
+
 # Spec-driven development and property-based testing
 
 Look for the intended behavior in the request, docs and tests. Reuse a

@@ -5,10 +5,13 @@ import argparse
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 from scripts.install import (
     HARNESSES, INSTRUCTION_TARGETS, ROOT, compose_rules, install_rules,
-    managed_block, manifest, place, same_target,
+    managed_block, manifest, place, rule_files, same_target,
 )
+from scripts.rule_metadata import read_rule
 from scripts.validate import Report, validate_skill
 
 
@@ -50,6 +53,35 @@ def preflight(targets):
     return links
 
 
+def recorded_versions(target):
+    if not target.is_file():
+        return {}
+    block = managed_block(target.read_text(encoding="utf-8"))
+    if not block:
+        return {}
+    lines = block.group().splitlines()
+    if len(lines) < 3:
+        return {}
+    line = lines[1]
+    prefix = "<!-- ai-harness:versions "
+    if not line.startswith(prefix) or not line.endswith(" -->"):
+        return {}
+    return dict(item.split("@", 1) for item in line[len(prefix):-4].split()
+                if item.count("@") == 1)
+
+
+def show_versions(targets):
+    installed = {name: recorded_versions(path) for name, path in targets}
+    rows = [["RULE", "SOURCE", "UPDATED", *installed]]
+    for path in rule_files(set()):
+        rule = read_rule(path)
+        rows.append([rule.name, rule.version, rule.updated,
+                     *(values.get(rule.name, "-") for values in installed.values())])
+    widths = [max(map(len, column)) for column in zip(*rows)]
+    for row in rows:
+        print("  ".join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", choices=INSTRUCTION_TARGETS, action="append",
@@ -57,26 +89,32 @@ def main() -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
     mode.add_argument("--check", action="store_true", help="Verify rules and skills without writing")
+    mode.add_argument("--status", action="store_true", help="Show versions and verify without writing")
     args = parser.parse_args()
+    verify = args.check or args.status
     targets = list(providers(args.harness))
     if not targets:
         parser.error("No providers found. Select one with ./sync --harness codex, for example.")
+    if verify or args.dry_run:
+        show_versions(targets)
     links = preflight(targets)
     success = True
     for dest, source in links.items():
-        if args.check:
+        if verify:
             status = "current" if same_target(dest, source) else "missing"
         else:
             status = place(source, dest, copy=False, force=False, dry=args.dry_run)
         print(f"skill: {status} ({dest})")
         if status not in ("current", "linked", "unchanged", "would link"):
             success = False
-            if not args.check:
+            if not verify:
                 return 1
     for name, _ in targets:
         print(f"[{name}]")
-        if not install_rules(name, "user", Path.cwd(), set(), args.dry_run, args.check):
+        if not install_rules(name, "user", Path.cwd(), set(), args.dry_run, verify):
             success = False
+    if not verify and not args.dry_run:
+        show_versions(targets)
     return 0 if success else 1
 
 

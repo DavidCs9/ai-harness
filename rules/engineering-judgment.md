@@ -1,3 +1,9 @@
+---
+version: 1.0.0
+created: 2026-12-20
+updated: 2026-12-20
+---
+
 # Engineering judgment
 
 Start with the domain. Use the language of the people doing the work.

@@ -1,3 +1,9 @@
+---
+version: 1.0.0
+created: 2026-12-03
+updated: 2026-12-20
+---
+
 # Hub-and-spoke delegation
 
 One coordinator owns scope, design decisions, integration and final
