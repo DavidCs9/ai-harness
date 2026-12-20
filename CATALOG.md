@@ -29,6 +29,7 @@ frontmatter and headings.
 | Name | Description | Path |
 | --- | --- | --- |
 | `hub-and-spoke` | Hub-and-spoke delegation | `rules/hub-and-spoke.md` |
+| `spec-driven-development` | Spec-driven development and property-based testing | `rules/spec-driven-development.md` |
 
 ## MCP examples
 
