@@ -1,0 +1,9 @@
+{
+  "requiredRules": [
+    "resource-safety",
+    "spec-driven-development",
+    "engineering-judgment",
+    "hub-and-spoke"
+  ],
+  "requiredSkills": ["engineering-design"]
+}

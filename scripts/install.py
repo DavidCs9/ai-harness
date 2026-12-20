@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -331,20 +332,42 @@ def write_generated(destination: Path, content: str, force: bool, dry: bool) -> 
     return "generated"
 
 
+def manifest() -> dict[str, list[str]]:
+    data = json.loads((ROOT / "harness.json").read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or set(data) != {"requiredRules", "requiredSkills"}:
+        raise ValueError("Expected requiredRules and requiredSkills in harness.json")
+    for key, names in data.items():
+        if (not isinstance(names, list) or not names
+                or not all(isinstance(n, str) and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", n)
+                           for n in names)
+                or len(set(names)) != len(names)):
+            raise ValueError(f"Invalid or duplicate asset names in {key}")
+    return data
+
+
 def rule_files(only: set[str]) -> list[Path]:
-    files = sorted((ROOT / "rules").glob("*.md"))
-    return [
-        path
-        for path in files
-        if path.stem.lower() != "readme" and (not only or path.stem in only)
-    ]
+    required = manifest()["requiredRules"]
+    files = {p.stem: p for p in (ROOT / "rules").glob("*.md") if p.stem.lower() != "readme"}
+    missing = (set(required) | only) - files.keys()
+    if missing:
+        raise ValueError("Missing rules: " + ", ".join(sorted(missing)))
+    order = required + sorted(files.keys() - set(required))
+    return [files[name] for name in order if not only or name in only]
 
 
 def compose_rules(only: set[str]) -> str:
     files = rule_files(only)
     if not files:
         raise SystemExit("error: no rules selected; check --only")
-    body = "\n\n".join(path.read_text(encoding="utf-8").strip() for path in files)
+    parts = []
+    for path in files:
+        text = path.read_text(encoding="utf-8").strip()
+        if not text.startswith("# ") or not any(
+            line.strip() and not line.startswith("#") for line in text.splitlines()[1:]
+        ):
+            raise ValueError(f"Expected a heading and content in {path}")
+        parts.append(text)
+    body = "\n\n".join(parts)
     return (
         f"{BEGIN}\n"
         "<!-- Managed by ai-harness. Edit rules/ and re-run scripts/install.py. -->\n\n"
@@ -353,23 +376,39 @@ def compose_rules(only: set[str]) -> str:
     )
 
 
+def managed_block(text: str) -> re.Match[str] | None:
+    """Allow personal instructions alone or exactly one complete managed block."""
+    if BEGIN not in text and END not in text:
+        return None
+    match = BLOCK_PATTERN.search(text)
+    if text.count(BEGIN) != 1 or text.count(END) != 1 or match is None:
+        raise ValueError("unbalanced, nested or duplicate ai-harness markers")
+    return match
+
+
 def merge_instructions(existing: str, block: str) -> tuple[str, str]:
-    matches = list(BLOCK_PATTERN.finditer(existing))
-    if matches:
-        first = True
+    match = managed_block(existing)
+    if match:
+        merged = existing[:match.start()] + block.rstrip("\n") + existing[match.end():]
+        return merged, "updated"
+    separator = "" if not existing else ("\n" if existing.endswith("\n") else "\n\n")
+    return existing + separator + block, "created" if not existing else "appended"
 
-        def replace(_: re.Match[str]) -> str:
-            nonlocal first
-            if first:
-                first = False
-                return block.rstrip("\n")
-            return ""
 
-        merged = BLOCK_PATTERN.sub(replace, existing)
-        return (merged if merged.endswith("\n") else merged + "\n"), "updated"
-    prefix = existing.rstrip("\n")
-    merged = (prefix + "\n\n" if prefix else "") + block
-    return merged, "created" if not existing else "appended"
+def write_instructions(target: Path, text: str) -> None:
+    """Replace the resolved file only after the complete write succeeds."""
+    target = target.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    stream = tempfile.NamedTemporaryFile(dir=target.parent, delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(text.encode("utf-8"))
+        if target.exists():
+            shutil.copymode(target, temporary)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def install_rules(
@@ -380,14 +419,23 @@ def install_rules(
     dry_run: bool,
     check: bool,
 ) -> bool:
-    block = compose_rules(only)
+    try:
+        block = compose_rules(only)
+    except (ValueError, OSError) as error:
+        print(f"rules: {error}", file=sys.stderr)
+        return False
     relative = INSTRUCTION_TARGETS[harness][scope]
     target = expand(relative) if scope == "user" else (project_root / relative).resolve()
-    existing = target.read_text(encoding="utf-8") if target.is_file() else ""
+    existing = target.read_bytes().decode("utf-8") if target.is_file() else ""
+    try:
+        managed_block(block)
+        match = managed_block(existing)
+    except ValueError as error:
+        print(f"rules: {error} for {target}. Left unchanged.", file=sys.stderr)
+        return False
 
     if check:
-        matches = list(BLOCK_PATTERN.finditer(existing))
-        current = len(matches) == 1 and matches[0].group(0).strip() == block.strip()
+        current = match is not None and match.group(0) == block.strip()
         if not current:
             print(f"rules: stale or missing managed block in {target}")
             return False
@@ -403,8 +451,7 @@ def install_rules(
         print(f"rules: would {status} ({count} managed lines) in {target}")
         return True
 
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(merged, encoding="utf-8")
+    write_instructions(target, merged)
     print(f"rules: {status} ({target})")
     return True
 

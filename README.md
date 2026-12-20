@@ -24,14 +24,34 @@ The full inventory is generated in [CATALOG.md](CATALOG.md).
 
 ## Quick start
 
-Clone the repo somewhere stable, then link everything into a harness.
+Clone into a stable location. With Python 3.9+ and symlink support, run
 
 ```bash
 git clone https://github.com/DavidCs9/ai-harness.git ~/Documents/ai-harness
 cd ~/Documents/ai-harness
+./sync
+./sync --check
 ```
 
-Preview what would be linked, then apply it:
+On a fresh machine without provider directories, select the providers explicitly.
+Repeat the selection when checking so a missing provider fails verification.
+
+```bash
+./sync --harness codex --harness claude --harness opencode
+./sync --check --harness codex --harness claude --harness opencode
+```
+
+Keep the clone in place because the skill links point to it.
+
+A successful check confirms the shared instructions and the link to the
+[engineering-design skill](skills/engineering-design/SKILL.md) for each
+listed provider. The [short rule](rules/engineering-judgment.md) is always
+present. The skill supplies design examples on demand. Start a new session
+to pick up changes. For behavioral checks, use the [nine evaluation cases](evals/README.md).
+
+## Optional skills, agents and commands
+
+Preview and install the remaining assets for a provider.
 
 ```bash
 python3 scripts/install.py --harness claude --scope user --dry-run
@@ -49,8 +69,30 @@ Choose the harness and scope that match your setup:
 
 `install.py` creates symlinks by default, so updates in this repo apply immediately. Use `--copy` on systems without reliable symlinks, and `--dry-run` to inspect changes first. Agents with a `agents/<name>.harness.json` sidecar are generated instead of symlinked; re-run the installer after editing them. See [portability](docs/portability.md) for the exact path and frontmatter differences between harnesses.
 
-Keep always-on rules, such as hub-and-spoke delegation, in every harness's
-global instruction file:
+## Sync global rules and engineering judgment
+
+After editing or pulling changes to `rules/`, run `./sync` from the repository
+root. It links the design skill and updates the managed rules block.
+[harness.json](harness.json) specifies mandatory skills and rule order.
+Extra rules follow in alphabetical order. Before writing, sync checks the
+required assets, selected providers’ markers and skill conflicts. Fix any
+reported issue and retry. Preserve personal instructions outside the markers.
+Each instruction file is replaced atomically. After an I/O failure, run
+the check again to identify any providers still needing updates.
+
+```bash
+./sync --dry-run
+./sync
+./sync --check
+```
+
+The command looks for existing Codex, Claude Code and OpenCode configuration
+directories and creates their instruction files if missing. The generic
+target requires an existing `~/.agents/AGENTS.md` because Codex also uses
+`~/.agents/`. A check exits with a nonzero status if any block is stale,
+an update cannot be verified or no providers are configured.
+
+For rules alone, use the installer.
 
 ```bash
 python3 scripts/install.py --harness codex --scope user --kind rules
@@ -58,8 +100,8 @@ python3 scripts/install.py --harness claude --scope user --kind rules
 python3 scripts/install.py --harness opencode --scope user --kind rules
 ```
 
-The installer writes a managed block and preserves the rest of the file. Use
-`--only hub-and-spoke` to install one rule, or `--check` to verify it is current.
+The installer writes a managed block and preserves the rest of the file. The
+`--only` option replaces the entire managed block with the selected rules.
 
 ## Add something
 
