@@ -1,3 +1,9 @@
+---
+version: 1.0.0
+created: 2026-12-20
+updated: 2026-12-20
+---
+
 # Local resource safety
 
 - Never run multiple local test suites, builds, dependency installations, or other memory-intensive processes concurrently. This protects the local machine from memory pressure.

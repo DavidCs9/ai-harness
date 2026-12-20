@@ -59,3 +59,32 @@ class SyncTests(unittest.TestCase):
         self.assertNotEqual(self.sync("--harness", "codex").returncode, 0)
         self.assertEqual(self.file.read_text(), "personal")
         self.assertFalse((self.root / ".agents").exists())
+
+    def test_version_only_change_and_read_only_status(self):
+        original = self.file.read_bytes()
+        self.assertNotIn(b"version:", original)
+        self.assertNotIn(b"created:", original)
+        self.assertNotIn(b"updated:", original)
+        rule = self.root / "rules/resource-safety.md"
+        old = rule.read_text().split("version: ")[1].splitlines()[0]
+        rule.write_text(rule.read_text().replace("version: " + old, "version: 99.2.1"))
+        for option in ("--status", "--check"):
+            result = self.sync(option)
+            self.assertEqual(result.returncode, 1)
+            row = next(line for line in result.stdout.splitlines() if line.startswith("resource-safety"))
+            self.assertEqual(row.split()[1::2], ["99.2.1", old])
+            self.assertEqual(self.file.read_bytes(), original)
+        self.assertEqual(self.sync().returncode, 0)
+        self.assertIn(b"resource-safety@99.2.1", self.file.read_bytes())
+        self.assertEqual(self.sync("--status").returncode, 0)
+
+    def test_legacy_install_has_unknown_version_until_synced(self):
+        legacy = "\n".join(line for line in self.file.read_text().splitlines()
+                           if "ai-harness:versions" not in line)
+        self.file.write_text(legacy)
+        status = self.sync("--status")
+        self.assertEqual(status.returncode, 1)
+        self.assertRegex(status.stdout, r"resource-safety +\S+ +\S+ +-\n")
+        self.assertEqual(self.file.read_text(), legacy)
+        self.assertEqual(self.sync().returncode, 0)
+        self.assertEqual(self.sync("--check").returncode, 0)

@@ -16,6 +16,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+if __package__:
+    from .rule_metadata import read_rule
+else:
+    from rule_metadata import read_rule
+
 ROOT = Path(__file__).resolve().parent.parent
 
 BEGIN = "<!-- ai-harness:begin -->"
@@ -359,18 +364,12 @@ def compose_rules(only: set[str]) -> str:
     files = rule_files(only)
     if not files:
         raise SystemExit("error: no rules selected; check --only")
-    parts = []
-    for path in files:
-        text = path.read_text(encoding="utf-8").strip()
-        if not text.startswith("# ") or not any(
-            line.strip() and not line.startswith("#") for line in text.splitlines()[1:]
-        ):
-            raise ValueError(f"Expected a heading and content in {path}")
-        parts.append(text)
-    body = "\n\n".join(parts)
+    rules = [read_rule(path) for path in files]
+    versions = " ".join(f"{rule.name}@{rule.version}" for rule in rules)
+    body = "\n\n".join(rule.body.strip() for rule in rules)
     return (
         f"{BEGIN}\n"
-        "<!-- Managed by ai-harness. Edit rules/ and re-run scripts/install.py. -->\n\n"
+        f"<!-- ai-harness:versions {versions} -->\n\n"
         f"{body}\n"
         f"{END}\n"
     )

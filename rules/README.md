@@ -17,14 +17,37 @@ load only when relevant.
 ## Format
 
 ```markdown
+---
+version: 1.0.0
+created: 2026-12-20
+updated: 2026-12-20
+---
+
 # Verification before completion
 
 Run the project's test and typecheck commands before claiming a task is done.
 Report the exact command and result, including failures that predate the change.
 ```
 
-No frontmatter is required. Start with a top-level heading, keep the rule
-self-contained, and state why the constraint matters.
+Each rule requires these three frontmatter fields. Start the body with a
+top-level heading and explain why the constraint matters. The installer
+removes the frontmatter when composing instructions.
+
+## Versioning
+
+Version each rule independently. Start at `1.0.0` and use the same date for
+`created` and `updated`. Keep `created` fixed. On each revision set `updated`
+to the revision date in `YYYY-MM-DD` format, on or after `created`.
+
+| Change | Example | Next version from 1.0.0 |
+| --- | --- | --- |
+| Major | Reverse an existing requirement | `2.0.0` |
+| Minor | Add a compatible design principle | `1.1.0` |
+| Patch | Clarify wording while preserving behavior | `1.0.1` |
+
+Use three unsigned decimal numbers without leading zeros. Run
+`python3 scripts/validate.py --strict` and regenerate the catalog with
+`python3 scripts/catalog.py` after editing a rule.
 
 ## Compose
 

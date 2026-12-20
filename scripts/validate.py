@@ -13,6 +13,11 @@ import re
 import sys
 from pathlib import Path
 
+if __package__:
+    from .rule_metadata import read_rule
+else:
+    from rule_metadata import read_rule
+
 KEBAB = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 PLACEHOLDER = re.compile(r"\{\{[A-Z0-9_]+\}\}|__[A-Z][A-Z0-9_]+__")
 RESOURCE = re.compile(r"(?<![\w/])((?:references|scripts|assets)/[A-Za-z0-9._/-]+)")
@@ -302,13 +307,12 @@ def validate_agent_overrides(report: Report, root: Path) -> None:
 
 def validate_rule(report: Report, path: Path) -> None:
     where = f"rules/{path.name}"
-    text = path.read_text(encoding="utf-8")
-    if not text.strip():
-        report.error(where, "rule is empty")
+    try:
+        rule = read_rule(path)
+    except (OSError, ValueError) as error:
+        report.error(where, str(error).removeprefix(f"{path}: "))
         return
-    if not re.search(r"^#\s+\S", text, re.MULTILINE):
-        report.warn(where, "rule has no top-level heading")
-    check_placeholders(report, where, text)
+    check_placeholders(report, where, rule.body)
     report.ok()
 
 

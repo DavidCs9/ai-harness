@@ -18,6 +18,7 @@ This repository is the canonical source for portable AI-harness configuration. H
 - Agents keep only portable frontmatter. Put harness-only fields in `agents/<name>.harness.json`, keyed by `claude`, `opencode`, or `codex`. The installer renders the harness file.
 - Write documentation in English and preserve exact interface names, paths, and identifiers.
 - Reference supporting skill files with paths relative to the skill directory, such as `references/schema.md`.
+- Version each rule using `version`, `created` and `updated` per `rules/README.md`. Regenerate the catalog after each revision.
 - Rules are composed into harness instruction files by `install.py --kind rules`; do not paste them into `~/.codex` or `.claude` by hand.
 - Never commit credentials, tokens, or machine-specific absolute paths. Use environment variable placeholders in `mcp/` examples.
 

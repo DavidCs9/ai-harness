@@ -83,8 +83,17 @@ the check again to identify any providers still needing updates.
 ```bash
 ./sync --dry-run
 ./sync
-./sync --check
+./sync --status
 ```
+
+`--status` and `--check` both verify without writing. The table compares
+source versions and update dates with versions recorded for each provider.
+A dash means no version was recorded, including older installs. Run `./sync`
+once to migrate. The exit code also reflects content drift and skill links,
+even when all versions match.
+
+See [rule versioning](rules/README.md#versioning) for the three required fields.
+Only a compact version comment accompanies the installed rule bodies.
 
 The command looks for existing Codex, Claude Code and OpenCode configuration
 directories and creates their instruction files if missing. The generic
