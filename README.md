@@ -24,14 +24,28 @@ The full inventory is generated in [CATALOG.md](CATALOG.md).
 
 ## Quick start
 
-Clone the repo somewhere stable, then link everything into a harness.
+Clone into a stable location. With Python 3.9+ and symlink support, run
 
 ```bash
 git clone https://github.com/DavidCs9/ai-harness.git ~/Documents/ai-harness
 cd ~/Documents/ai-harness
+./sync
+./sync --check
 ```
 
-Preview what would be linked, then apply it:
+On a fresh machine without provider directories, select the providers explicitly.
+For example, run `./sync --harness codex --harness claude` followed by
+`./sync --check`. Keep the clone in place because the skill links point to it.
+
+A successful check confirms the shared instructions and the link to the
+[engineering-design skill](skills/engineering-design/SKILL.md) for each
+listed provider. The [short rule](rules/engineering-judgment.md) is always
+present. The skill supplies design examples on demand. Start a new session
+to pick up changes. The check verifies files, not model behavior.
+
+## Optional skills, agents and commands
+
+Preview and install the remaining assets for a provider.
 
 ```bash
 python3 scripts/install.py --harness claude --scope user --dry-run
@@ -49,11 +63,11 @@ Choose the harness and scope that match your setup:
 
 `install.py` creates symlinks by default, so updates in this repo apply immediately. Use `--copy` on systems without reliable symlinks, and `--dry-run` to inspect changes first. Agents with a `agents/<name>.harness.json` sidecar are generated instead of symlinked; re-run the installer after editing them. See [portability](docs/portability.md) for the exact path and frontmatter differences between harnesses.
 
-## Sync global rules
+## Sync global rules and engineering judgment
 
 After editing or pulling changes to `rules/`, run `./sync` from the repository
-root. It updates only the managed rules block, including the shared limits
-on concurrent work and test workers. Personal instructions outside the
+root. It links the design skill and updates the managed rules block.
+If the skill path conflicts, sync reports it and skips that provider. Personal instructions outside the
 block are preserved.
 
 ```bash
@@ -68,7 +82,7 @@ target requires an existing `~/.agents/AGENTS.md` because Codex also uses
 `~/.agents/`. A check exits with a nonzero status if any block is stale,
 an update cannot be verified or no providers are configured.
 
-To initialize a specific provider or update only that provider, use the installer.
+For rules alone, use the installer.
 
 ```bash
 python3 scripts/install.py --harness codex --scope user --kind rules

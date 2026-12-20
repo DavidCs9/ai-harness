@@ -1,31 +1,70 @@
 #!/usr/bin/env python3
-"""Sync shared rules into the global instructions of configured harnesses."""
+"""Sync global rules and the engineering-design skill."""
 
 import argparse
 import sys
 from pathlib import Path
 
-from scripts.install import INSTRUCTION_TARGETS, install_rules
+from scripts.install import HARNESSES, INSTRUCTION_TARGETS, ROOT, install_rules, place, same_target
+from scripts.validate import Report, validate_skill
+
+DESIGN = ROOT / "skills" / "engineering-design"
+
+
+def design_skill(harness: str, args: argparse.Namespace) -> bool:
+    source = DESIGN
+    target = Path(HARNESSES[harness]["user_root"]).expanduser() / "skills" / source.name
+    if same_target(target, source):
+        print(f"skill: current ({target})")
+        return True
+    if target.exists() or target.is_symlink():
+        print(f"skill: conflict at {target}. Expected a link to {source}. Left unchanged.")
+        return False
+    if args.check:
+        print(f"skill: missing {target}")
+        return False
+    status = place(source, target, copy=False, force=False, dry=args.dry_run)
+    print(f"skill: {status} ({target})")
+    return status in ("would link", "linked", "unchanged")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--harness", choices=INSTRUCTION_TARGETS, action="append",
+                        help="Select a provider even on a new machine. Repeat for several.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
-    mode.add_argument("--check", action="store_true", help="Fail if any rules need updating")
+    mode.add_argument("--check", action="store_true", help="Verify rules and design skill without writing")
     args = parser.parse_args()
+
+    report = Report()
+    validate_skill(report, DESIGN)
+    if not (ROOT / "rules" / "engineering-judgment.md").is_file():
+        report.error("rules", "Missing engineering-judgment.md")
+    if report.errors or report.warnings:
+        for location, message in report.errors + report.warnings:
+            print(f"{location}: {message}", file=sys.stderr)
+        return 1
 
     found = False
     success = True
     for harness, paths in INSTRUCTION_TARGETS.items():
         target = Path(paths["user"]).expanduser()
         # Codex shares ~/.agents/skills, so the directory alone is ambiguous.
-        if not target.is_file() and (harness == "agents" or not target.parent.is_dir()):
+        if args.harness:
+            if harness not in args.harness:
+                continue
+        elif not target.is_file() and (harness == "agents" or not target.parent.is_dir()):
             continue
         found = True
         try:
             if target.is_symlink() and not target.exists():
                 raise FileNotFoundError(f"Broken instruction symlink at {target}")
+            print(f"[{harness}]")
+            if not design_skill(harness, args):
+                success = False
+                if not args.check:
+                    continue
             if not install_rules(harness, "user", Path.cwd(), set(), args.dry_run, args.check):
                 success = False
         except (OSError, UnicodeError) as error:
@@ -33,7 +72,7 @@ def main() -> int:
             success = False
 
     if not found:
-        print("No configured harnesses found.", file=sys.stderr)
+        print("No providers found. Select one with ./sync --harness codex, for example.", file=sys.stderr)
     return 0 if found and success else 1
 
 

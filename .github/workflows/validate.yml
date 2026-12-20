@@ -45,3 +45,14 @@ jobs:
           cp "$file" "$HOME/before"
           ./sync
           cmp "$HOME/before" "$file"
+          test -f "$HOME/.agents/skills/engineering-design/SKILL.md"
+          grep -qx '# Engineering judgment' "$file"
+          export HOME="$(mktemp -d)"
+          ./sync --harness claude
+          ./sync --check
+          skill="$HOME/.claude/skills/engineering-design"
+          mv "$skill" "$HOME/saved-link"
+          if ./sync --check; then exit 1; fi
+          mkdir "$skill"
+          if ./sync; then exit 1; fi
+          test ! -L "$skill"
