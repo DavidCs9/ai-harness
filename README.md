@@ -49,8 +49,26 @@ Choose the harness and scope that match your setup:
 
 `install.py` creates symlinks by default, so updates in this repo apply immediately. Use `--copy` on systems without reliable symlinks, and `--dry-run` to inspect changes first. Agents with a `agents/<name>.harness.json` sidecar are generated instead of symlinked; re-run the installer after editing them. See [portability](docs/portability.md) for the exact path and frontmatter differences between harnesses.
 
-Keep always-on rules, such as hub-and-spoke delegation, in every harness's
-global instruction file:
+## Sync global rules
+
+After editing or pulling changes to `rules/`, run `./sync` from the repository
+root. It updates only the managed rules block, including the shared limits
+on concurrent work and test workers. Personal instructions outside the
+block are preserved.
+
+```bash
+./sync --dry-run
+./sync
+./sync --check
+```
+
+The command looks for existing Codex, Claude Code and OpenCode configuration
+directories and creates their instruction files if missing. The generic
+target requires an existing `~/.agents/AGENTS.md` because Codex also uses
+`~/.agents/`. A check exits with a nonzero status if any block is stale,
+an update cannot be verified or no providers are configured.
+
+To initialize a specific provider or update only that provider, use the installer.
 
 ```bash
 python3 scripts/install.py --harness codex --scope user --kind rules
@@ -58,8 +76,8 @@ python3 scripts/install.py --harness claude --scope user --kind rules
 python3 scripts/install.py --harness opencode --scope user --kind rules
 ```
 
-The installer writes a managed block and preserves the rest of the file. Use
-`--only hub-and-spoke` to install one rule, or `--check` to verify it is current.
+The installer writes a managed block and preserves the rest of the file. The
+`--only` option replaces the entire managed block with the selected rules.
 
 ## Add something
 

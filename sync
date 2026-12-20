@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Sync shared rules into the global instructions of configured harnesses."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from scripts.install import INSTRUCTION_TARGETS, install_rules
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
+    mode.add_argument("--check", action="store_true", help="Fail if any rules need updating")
+    args = parser.parse_args()
+
+    found = False
+    success = True
+    for harness, paths in INSTRUCTION_TARGETS.items():
+        target = Path(paths["user"]).expanduser()
+        # Codex shares ~/.agents/skills, so the directory alone is ambiguous.
+        if not target.is_file() and (harness == "agents" or not target.parent.is_dir()):
+            continue
+        found = True
+        try:
+            if target.is_symlink() and not target.exists():
+                raise FileNotFoundError(f"Broken instruction symlink at {target}")
+            if not install_rules(harness, "user", Path.cwd(), set(), args.dry_run, args.check):
+                success = False
+        except (OSError, UnicodeError) as error:
+            print(f"{harness}: {error}", file=sys.stderr)
+            success = False
+
+    if not found:
+        print("No configured harnesses found.", file=sys.stderr)
+    return 0 if found and success else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

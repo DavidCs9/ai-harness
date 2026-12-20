@@ -29,6 +29,7 @@ frontmatter and headings.
 | Name | Description | Path |
 | --- | --- | --- |
 | `hub-and-spoke` | Hub-and-spoke delegation | `rules/hub-and-spoke.md` |
+| `resource-safety` | Local resource safety | `rules/resource-safety.md` |
 | `spec-driven-development` | Spec-driven development and property-based testing | `rules/spec-driven-development.md` |
 
 ## MCP examples

@@ -27,3 +27,21 @@ jobs:
               --kind commands \
               --dry-run
           done
+      - name: Check global rule sync in an isolated home
+        run: |
+          export HOME="$(mktemp -d)"
+          mkdir -p "$HOME/.codex" "$HOME/.agents/skills" "$HOME/.config/opencode"
+          file="$HOME/.codex/AGENTS.md"
+          echo "Personal instructions" > "$file"
+          ./sync --dry-run
+          test "$(cat "$file")" = "Personal instructions"
+          if ./sync --check; then exit 1; fi
+          ./sync
+          ./sync --check
+          grep -qx 'Personal instructions' "$file"
+          grep -q 'maxWorkers=1' "$HOME/.config/opencode/AGENTS.md"
+          test ! -e "$HOME/.agents/AGENTS.md"
+          test ! -e "$HOME/.claude"
+          cp "$file" "$HOME/before"
+          ./sync
+          cmp "$HOME/before" "$file"
