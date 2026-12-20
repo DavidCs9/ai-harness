@@ -1,31 +1,53 @@
 #!/usr/bin/env python3
-"""Sync global rules and the engineering-design skill."""
+"""Sync the global rules and skills declared in harness.json."""
 
 import argparse
 import sys
 from pathlib import Path
 
-from scripts.install import HARNESSES, INSTRUCTION_TARGETS, ROOT, install_rules, place, same_target
+from scripts.install import (
+    HARNESSES, INSTRUCTION_TARGETS, ROOT, compose_rules, install_rules,
+    managed_block, manifest, place, same_target,
+)
 from scripts.validate import Report, validate_skill
 
-DESIGN = ROOT / "skills" / "engineering-design"
+
+def providers(selected):
+    for name, paths in INSTRUCTION_TARGETS.items():
+        target = Path(paths["user"]).expanduser()
+        # Codex shares ~/.agents/skills, so that directory alone is ambiguous.
+        detected = target.is_file() or (name != "agents" and target.parent.is_dir())
+        include = name in selected if selected else detected
+        if include:
+            yield name, target
 
 
-def design_skill(harness: str, args: argparse.Namespace) -> bool:
-    source = DESIGN
-    target = Path(HARNESSES[harness]["user_root"]).expanduser() / "skills" / source.name
-    if same_target(target, source):
-        print(f"skill: current ({target})")
-        return True
-    if target.exists() or target.is_symlink():
-        print(f"skill: conflict at {target}. Expected a link to {source}. Left unchanged.")
-        return False
-    if args.check:
-        print(f"skill: missing {target}")
-        return False
-    status = place(source, target, copy=False, force=False, dry=args.dry_run)
-    print(f"skill: {status} ({target})")
-    return status in ("would link", "linked", "unchanged")
+def preflight(targets):
+    """Catch invalid inputs and conflicts across all providers before writing."""
+    managed_block(compose_rules(set()))
+    report = Report()
+    sources = [ROOT / "skills" / name for name in manifest()["requiredSkills"]]
+    for source in sources:
+        validate_skill(report, source)
+    if report.errors or report.warnings:
+        raise ValueError("\n".join(f"{k}: {v}" for k, v in report.errors + report.warnings))
+
+    links = {}
+    for name, target in targets:
+        if target.exists() or target.is_symlink():
+            if not target.is_file():
+                raise ValueError(f"Invalid instruction file: {target}")
+            try:
+                managed_block(target.read_text(encoding="utf-8"))
+            except ValueError as error:
+                raise ValueError(f"{target}: {error}") from error
+        base = Path(HARNESSES[name]["user_root"]).expanduser() / "skills"
+        for source in sources:
+            dest = base / source.name
+            if (dest.exists() or dest.is_symlink()) and not same_target(dest, source):
+                raise ValueError(f"Conflict at {dest}. Expected a link to {source}")
+            links[dest] = source
+    return links
 
 
 def main() -> int:
@@ -34,47 +56,32 @@ def main() -> int:
                         help="Select a provider even on a new machine. Repeat for several.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Preview changes without writing")
-    mode.add_argument("--check", action="store_true", help="Verify rules and design skill without writing")
+    mode.add_argument("--check", action="store_true", help="Verify rules and skills without writing")
     args = parser.parse_args()
-
-    report = Report()
-    validate_skill(report, DESIGN)
-    if not (ROOT / "rules" / "engineering-judgment.md").is_file():
-        report.error("rules", "Missing engineering-judgment.md")
-    if report.errors or report.warnings:
-        for location, message in report.errors + report.warnings:
-            print(f"{location}: {message}", file=sys.stderr)
-        return 1
-
-    found = False
+    targets = list(providers(args.harness))
+    if not targets:
+        parser.error("No providers found. Select one with ./sync --harness codex, for example.")
+    links = preflight(targets)
     success = True
-    for harness, paths in INSTRUCTION_TARGETS.items():
-        target = Path(paths["user"]).expanduser()
-        # Codex shares ~/.agents/skills, so the directory alone is ambiguous.
-        if args.harness:
-            if harness not in args.harness:
-                continue
-        elif not target.is_file() and (harness == "agents" or not target.parent.is_dir()):
-            continue
-        found = True
-        try:
-            if target.is_symlink() and not target.exists():
-                raise FileNotFoundError(f"Broken instruction symlink at {target}")
-            print(f"[{harness}]")
-            if not design_skill(harness, args):
-                success = False
-                if not args.check:
-                    continue
-            if not install_rules(harness, "user", Path.cwd(), set(), args.dry_run, args.check):
-                success = False
-        except (OSError, UnicodeError) as error:
-            print(f"{harness}: {error}", file=sys.stderr)
+    for dest, source in links.items():
+        if args.check:
+            status = "current" if same_target(dest, source) else "missing"
+        else:
+            status = place(source, dest, copy=False, force=False, dry=args.dry_run)
+        print(f"skill: {status} ({dest})")
+        if status not in ("current", "linked", "unchanged", "would link"):
             success = False
-
-    if not found:
-        print("No providers found. Select one with ./sync --harness codex, for example.", file=sys.stderr)
-    return 0 if found and success else 1
+            if not args.check:
+                return 1
+    for name, _ in targets:
+        print(f"[{name}]")
+        if not install_rules(name, "user", Path.cwd(), set(), args.dry_run, args.check):
+            success = False
+    return 0 if success else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError) as error:
+        sys.exit(f"sync: {error}")

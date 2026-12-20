@@ -7,3 +7,4 @@
 - Avoid watch mode and background heavy jobs. Track every process started. Cancellation must account for its child workers, and failed or cancelled runs must not be reported as passing.
 - If resource pressure, swapping, stalled commands, or setup timeouts occur, stop launching work immediately. Identify only processes belonging to the current task before cleanup. Never use a broad kill command or affect another task/service. Respect any approval rejection and request approval if cleanup is blocked.
 - These limits also apply to any explicitly authorized subagents. Delegation does not increase the local resource budget. Never relax them without the user's explicit authorization.
+- The coordinator alone schedules heavy local work. Run it directly or explicitly grant one worker exclusive permission for one command. Wait for confirmation that the command and its children have exited before releasing the slot, even after cancellation.

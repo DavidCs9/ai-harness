@@ -16,6 +16,8 @@ jobs:
         run: python3 scripts/validate.py --strict
       - name: Check catalog
         run: python3 scripts/catalog.py --check
+      - name: Installer regression tests
+        run: python3 -m unittest discover -s tests -b
       - name: Installer smoke test
         run: |
           for harness in claude opencode codex; do

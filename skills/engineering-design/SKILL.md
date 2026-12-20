@@ -5,7 +5,8 @@ description: Choose domain abstractions, responsibilities and module interfaces.
 
 # Engineering design
 
-Trace one real use case from a caller through the affected code and tests.
+Trace a representative use case through existing callers, code and tests.
+For a new interface, sketch a realistic use case from the requirements.
 Identify the behavior to preserve and the decision that makes the change hard.
 If a local fix settles it, stop there.
 
@@ -19,6 +20,10 @@ Compare the smallest viable change with a credible alternative using the same
 caller and failure case. Ask what each makes easier, where knowledge spreads,
 and what a future change would touch. Prefer the simpler option when the
 benefit of extra structure is speculative.
+
+For migrations or contract changes, verify behavior with representative
+historical data and older clients where applicable. Identify how to recover
+from a partial failure and test that path in an isolated environment.
 
 For consequential decisions, briefly explain the recommendation, its cost
 and what evidence would change it. Show the observable example or property

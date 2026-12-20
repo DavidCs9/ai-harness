@@ -1,6 +1,7 @@
 # A Philosophy of Software Design
 
-Inspect two callers of a module. List the ordering rules, flags, failure
+Inspect representative callers or sketch a realistic use case for a new
+interface. List the ordering rules, flags, failure
 handling and internal details each must understand. Repeated knowledge is
 a candidate for information hiding.
 

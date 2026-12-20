@@ -34,14 +34,20 @@ cd ~/Documents/ai-harness
 ```
 
 On a fresh machine without provider directories, select the providers explicitly.
-For example, run `./sync --harness codex --harness claude` followed by
-`./sync --check`. Keep the clone in place because the skill links point to it.
+Repeat the selection when checking so a missing provider fails verification.
+
+```bash
+./sync --harness codex --harness claude --harness opencode
+./sync --check --harness codex --harness claude --harness opencode
+```
+
+Keep the clone in place because the skill links point to it.
 
 A successful check confirms the shared instructions and the link to the
 [engineering-design skill](skills/engineering-design/SKILL.md) for each
 listed provider. The [short rule](rules/engineering-judgment.md) is always
 present. The skill supplies design examples on demand. Start a new session
-to pick up changes. The check verifies files, not model behavior.
+to pick up changes. For behavioral checks, use the [nine evaluation cases](evals/README.md).
 
 ## Optional skills, agents and commands
 
@@ -67,8 +73,12 @@ Choose the harness and scope that match your setup:
 
 After editing or pulling changes to `rules/`, run `./sync` from the repository
 root. It links the design skill and updates the managed rules block.
-If the skill path conflicts, sync reports it and skips that provider. Personal instructions outside the
-block are preserved.
+[harness.json](harness.json) specifies mandatory skills and rule order.
+Extra rules follow in alphabetical order. Before writing, sync checks the
+required assets, selected providers’ markers and skill conflicts. Fix any
+reported issue and retry. Preserve personal instructions outside the markers.
+Each instruction file is replaced atomically. After an I/O failure, run
+the check again to identify any providers still needing updates.
 
 ```bash
 ./sync --dry-run

@@ -2,7 +2,9 @@
 
 Start with the domain. Use the language of the people doing the work.
 Identify which rules must always hold, who enforces them and where a term
-changes meaning (DDD).
+changes meaning (DDD). Trace the affected behavior and understand why the
+current design exists before replacing it. Preserve observable contracts
+unless changing them is intentional.
 
 Introduce an abstraction when it expresses a domain concept, hides
 complexity or isolates a real source of change. Use SOLID to examine
