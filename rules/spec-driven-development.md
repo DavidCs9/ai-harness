@@ -1,7 +1,7 @@
 ---
-version: 1.0.0
+version: 1.1.0
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Spec-driven development and property-based testing
@@ -23,6 +23,20 @@ a mechanical refactor across several components.
   of undoing the change, recommend an option and ask before implementing
   the affected part. Continue independent work. Otherwise state assumptions
   and proceed without requiring approval of the spec.
+
+When the work is AI-driven, meaning you write both the spec and the code,
+nobody else has checked the spec, and its mistakes carry into the tests and
+the code. If the change affects business rules or money, follow this order,
+even for a small fix:
+
+1. Write or correct the spec.
+2. Audit it for contradictions, gaps, undefined cases and conflicts with
+   existing rules. Revise and audit again until nothing material remains.
+   Do not write code before then.
+3. Write the property tests, or examples where no general rule holds.
+4. Change the code last.
+
+Skip this loop when the user directs the implementation or supplies the spec.
 
 Keep the spec proportional. Cover the intended outcome, scope, observable
 acceptance examples, invariants and relevant failure cases. Identify open

@@ -32,7 +32,7 @@ frontmatter and headings.
 | `engineering-judgment` | Engineering judgment | 1.0.0 | 2026-12-20 | 2026-12-20 | `rules/engineering-judgment.md` |
 | `hub-and-spoke` | Hub-and-spoke delegation | 1.0.0 | 2026-12-03 | 2026-12-20 | `rules/hub-and-spoke.md` |
 | `resource-safety` | Local resource safety | 1.0.0 | 2026-12-20 | 2026-12-20 | `rules/resource-safety.md` |
-| `spec-driven-development` | Spec-driven development and property-based testing | 1.0.0 | 2026-12-20 | 2026-12-20 | `rules/spec-driven-development.md` |
+| `spec-driven-development` | Spec-driven development and property-based testing | 1.1.0 | 2026-12-20 | 2026-12-23 | `rules/spec-driven-development.md` |
 
 ## MCP examples
 
