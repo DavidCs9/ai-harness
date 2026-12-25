@@ -40,3 +40,11 @@ the difference to a rule change.
 - [Specifications](spec-driven-development/cases.md) covers incomplete requirements, regressions, migrations and complete contracts.
 - [Delegation](delegation/cases.md) covers coordination and paused decisions.
 - [Resource safety](resource-safety/cases.md) covers concurrent requests for local execution.
+
+## Measured delegation runs
+
+The nine cases above forbid tools, so they cannot show whether an agent
+delegates. [`delegation/run.py`](delegation/run.py) starts real Claude Code
+sessions with the default Agent tool instructions and scores their actions.
+See [the measured cases](delegation/cases.md#measured-cases). Runs spend the
+signed-in account's usage.
